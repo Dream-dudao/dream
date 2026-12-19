@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>项目</title>
+<style>
+  :root { --bar: 38px; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #0b0d0f; color: #eef1ea;
+    font: 13px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  header { position: relative; z-index: 2; height: var(--bar); display: flex; align-items: center; gap: 10px;
+    padding: 0 12px; background: #12161a; border-bottom: 1px solid rgba(255,255,255,.09);
+    -webkit-app-region: drag; user-select: none; }
+  body.mac header { padding-left: 86px; }
+  header .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #aeb7af; font-size: 12px; }
+  #back { -webkit-app-region: no-drag; font: inherit; font-size: 12px; color: #eef1ea;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 7px;
+    padding: 4px 11px; cursor: pointer; }
+  #back:hover { background: rgba(255,255,255,.16); }
+  iframe { display: block; width: 100%; height: calc(100% - var(--bar)); border: 0; background: #000; }
+  #miss { position: fixed; inset: var(--bar) 0 0; display: none; place-items: center; color: #aeb7af; }
+  body.bad #miss { display: grid; }
+  @media (prefers-color-scheme: light) {
+    html, body { background: #eef1ea; color: #1d241f; }
+    header { background: #f6f8f2; border-bottom-color: rgba(0,0,0,.10); }
+    header .name { color: #5a655c; }
+    #back { color: #1d241f; background: rgba(0,0,0,.05); border-color: rgba(0,0,0,.14); }
+    #back:hover { background: rgba(0,0,0,.10); }
+    #miss { color: #5a655c; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <button id="back" type="button">← 返回站点</button>
+    <span class="name" id="name"></span>
+  </header>
+  <iframe id="frame" allow="fullscreen; autoplay; clipboard-write; gamepad"></iframe>
+  <div id="miss">项目文件没读出来。</div>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var src = q.get('u') || '';
+    var name = q.get('n') || '项目';
+    if ((navigator.platform || '').toLowerCase().indexOf('mac') >= 0) document.body.classList.add('mac');
+    document.title = name;
+    document.getElementById('name').textContent = name;
+    var frame = document.getElementById('frame');
+    frame.addEventListener('error', function () { document.body.classList.add('bad'); });
+    if (src) frame.src = src; else document.body.classList.add('bad');
+    document.getElementById('back').addEventListener('click', function () { window.ducao.back(); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.altKey) && (e.key === '[' || e.key === 'ArrowLeft')) window.ducao.back();
+    });
+  })();
+</script>
+</body>
+</html>
