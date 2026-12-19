@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>督导的软件</title>
+<style>
+  :root {
+    --rose:#f577b8; --olive:#c4cc78; --teal:#4fd1c5; --violet:#a78bfa; --amber:#fbc070; --blue:#0a84ff;
+    --red:#ff5b52;
+    --paper:#eef1ea; --dim:#9aa79c;
+    --stroke:rgba(255,255,255,.13); --stroke2:rgba(255,255,255,.08);
+    --panel:rgba(255,255,255,.055); --card:rgba(255,255,255,.05); --hover:rgba(255,255,255,.09);
+    --side:rgba(10,14,17,.46); --pane:rgba(8,11,14,.70);
+    --opaque:#101311; --opaque-side:#12161a; --opaque-panel:#14181a;
+    --toast:rgba(14,18,20,.92); --input:rgba(255,255,255,.09);
+    --row-h:28px;
+  }
+  /* 浅色不是反色：底子用纸白，字压深，玻璃只把系统材质透上来。 */
+  @media (prefers-color-scheme: light) {
+    :root {
+      --paper:#1b231d; --dim:#5d6759;
+      --stroke:rgba(24,34,24,.16); --stroke2:rgba(24,34,24,.10);
+      --panel:rgba(255,255,255,.60); --card:rgba(255,255,255,.55); --hover:rgba(255,255,255,.85);
+      --side:rgba(240,243,236,.55); --pane:rgba(252,253,250,.66);
+      --opaque:#f1f3ee; --opaque-side:#e9ece4; --opaque-panel:#fbfcf9;
+      --toast:rgba(252,253,250,.96); --input:rgba(255,255,255,.72);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; color: var(--paper); overflow: hidden;
+         font: 13px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: transparent; }
+  html[data-material=opaque] body { background: var(--opaque); }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(120% 90% at 8% 6%, rgba(79,209,197,.10), transparent 55%),
+                radial-gradient(110% 85% at 96% 4%, rgba(167,139,250,.10), transparent 55%),
+                radial-gradient(120% 95% at 4% 96%, rgba(245,119,184,.08), transparent 55%),
+                radial-gradient(120% 95% at 98% 94%, rgba(251,192,112,.09), transparent 55%); }
+  html[data-material=opaque] body::before { opacity: .5;
+    background: radial-gradient(120% 90% at 8% 6%, rgba(79,209,197,.30), transparent 55%),
+                radial-gradient(110% 85% at 96% 4%, rgba(167,139,250,.28), transparent 55%),
+                radial-gradient(120% 95% at 4% 96%, rgba(245,119,184,.20), transparent 55%),
+                radial-gradient(120% 95% at 98% 94%, rgba(251,192,112,.22), transparent 55%),
+                linear-gradient(#0b1014, #0a0d10); }
+  @media (prefers-color-scheme: light) {
+    body::before { opacity: .6; }
+    html[data-material=opaque] body::before { opacity: .5;
+      background: radial-gradient(120% 90% at 8% 6%, rgba(79,209,197,.20), transparent 55%),
+                  radial-gradient(110% 85% at 96% 4%, rgba(167,139,250,.18), transparent 55%),
+                  radial-gradient(120% 95% at 4% 96%, rgba(245,119,184,.14), transparent 55%),
+                  radial-gradient(120% 95% at 98% 94%, rgba(251,192,112,.18), transparent 55%),
+                  linear-gradient(#f6f8f2, #eef1ea); }
+  }
+
+  .app { display: grid; grid-template-columns: 212px 1fr; height: 100vh; }
+
+  /* 左侧栏：红绿灯坐在这一栏顶上 */
+  .side { display: flex; flex-direction: column; min-height: 0; -webkit-app-region: no-drag;
+          border-right: 1px solid var(--stroke2); background: var(--side); }
+  html[data-material=opaque] .side { background: var(--opaque-side); }
+  .drag { height: 42px; flex: none; -webkit-app-region: drag; }
+  .brand { padding: 0 16px 8px; font-size: 11px; color: var(--dim); letter-spacing: .04em; }
+  .searchbox { margin: 0 12px 10px; display: flex; align-items: center; gap: 6px; padding: 0 8px; height: 26px;
+               border: 1px solid var(--stroke); border-radius: 7px; background: var(--input); }
+  .searchbox svg { width: 13px; height: 13px; flex: none; color: var(--dim); }
+  .searchbox input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--paper);
+                     font: inherit; font-size: 12px; outline: none; }
+  .searchbox input::placeholder { color: var(--dim); }
+  .rows { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 10px; }
+  .row { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--row-h); padding: 0 8px;
+         font: inherit; color: var(--paper); text-align: left; cursor: pointer; border: 0; border-radius: 7px;
+         background: transparent; }
+  .row:hover { background: var(--hover); }
+  .row svg { width: 16px; height: 16px; flex: none; color: var(--c, var(--blue)); }
+  .row .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .badge { flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 10px;
+                line-height: 18px; text-align: center; color: #fff; background: var(--red); letter-spacing: .04em; }
+  .row[aria-current=true] { background: color-mix(in srgb, var(--blue) 26%, transparent); }
+  html[data-material=opaque] .row[aria-current=true] { background: rgba(10,132,255,.34); }
+  .sep { height: 1px; margin: 8px 6px; background: var(--stroke2); }
+  .sidefoot { flex: none; padding: 8px 14px 10px; font-size: 11px; color: var(--dim);
+              border-top: 1px solid var(--stroke2); }
+
+  /* 右侧内容：一次只显示一个视图 */
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--pane); }
+  html[data-material=opaque] .pane { background: var(--opaque); }
+  .panehead { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 22px 12px;
+              border-bottom: 1px solid var(--stroke2); }
+  h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: .01em; }
+  .sub { color: var(--dim); font-size: 12px; }
+  .grow { flex: 1; }
+  .pill { font-size: 12px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--stroke);
+          background: var(--input); white-space: nowrap; }
+  .pill.live { color: #fff; background: var(--red); border-color: transparent; }
+  .views { flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 44px; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .view[data-v=recent] .panel, .view[data-v=upd] .panel,
+  .view[data-v=app] .panel, .view[data-v=abt] .panel { max-width: 800px; }
+
+  .panel { position: relative; overflow: hidden; margin: 0 0 16px; padding: 16px 18px 18px;
+           border: 1px solid var(--stroke); border-radius: 16px; background: var(--panel); }
+  .panel > header { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; flex-wrap: wrap; }
+  .panel h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--c, var(--paper)); }
+  .panel .note { color: var(--dim); font-size: 12px; }
+  .panel > header .grow { flex: 1; }
+  html[data-material=opaque] .panel { background: var(--opaque-panel); border-color: var(--stroke2); }
+
+  .hero { display: flex; align-items: center; gap: 16px; padding: 18px; margin-bottom: 16px;
+          border: 1px solid var(--stroke); border-radius: 18px;
+          background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 22%, transparent),
+                      color-mix(in srgb, var(--violet) 20%, transparent) 55%, color-mix(in srgb, var(--rose) 20%, transparent)); }
+  .hero .mark { width: 54px; height: 54px; flex: none; }
+  .hero .mark line, .hero .mark path, .hero .mark rect { stroke: currentColor; opacity: .7; fill: none; stroke-width: 1.4; }
+  .hero b { display: block; font-size: 17px; font-weight: 700; }
+  .hero span { color: var(--paper); opacity: .82; font-size: 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 12px; }
+  .card { text-align: left; font: inherit; color: var(--paper); cursor: pointer; padding: 12px 13px;
+          border: 1px solid var(--stroke); border-radius: 14px; background: var(--card);
+          transition: transform .12s, background .12s, border-color .12s; }
+  .card:hover { transform: translateY(-2px); background: var(--hover); border-color: color-mix(in srgb, var(--c) 55%, var(--stroke)); }
+  .card b { display: block; font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .card span { color: var(--dim); font-size: 12px; line-height: 1.5; display: block; }
+  .card .tag { display: flex; align-items: center; gap: 5px; margin-top: 9px; font-size: 11px; color: var(--c); }
+  .card .tag i { width: 7px; height: 7px; border-radius: 999px; background: var(--c); }
+
+  .kv { display: grid; grid-template-columns: 118px 1fr; gap: 5px 14px; font-size: 13px; }
+  .kv dt { color: var(--dim); }
+  .kv dd { margin: 0; word-break: break-all; font-variant-numeric: tabular-nums; }
+  .rowbtns { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-top: 13px; }
+  .btn { font: inherit; font-size: 13px; color: var(--paper); background: var(--input);
+         border: 1px solid var(--stroke); border-radius: 8px; padding: 5px 13px; cursor: pointer; }
+  .btn:hover { background: var(--hover); }
+  .btn[disabled] { opacity: .42; cursor: default; }
+  .btn.primary { background: var(--blue); border-color: transparent; color: #fff; }
+  .btn.primary[disabled] { background: var(--blue); }
+  .btn.danger { color: #fff; background: var(--red); border-color: transparent; }
+  .btn.small { padding: 3px 9px; font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--stroke); border-radius: 9px; overflow: hidden; background: var(--input); }
+  .seg button { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--dim); padding: 6px 13px; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--blue); color: #fff; }
+  label.sw { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
+  input[type=range] { width: 190px; accent-color: var(--blue); }
+  input[type=checkbox] { accent-color: var(--blue); width: 15px; height: 15px; }
+  input[type=number], select { font: inherit; font-size: 13px; color: var(--paper); background: var(--input);
+         border: 1px solid var(--stroke); border-radius: 8px; padding: 4px 8px; outline: none; }
+  select option { color: #111; }
+  .hint { color: var(--dim); font-size: 12px; margin-top: 10px; }
+  .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 16px; font-size: 12px; }
+  .keys b { display: inline-block; min-width: 92px; font-weight: 600; }
+  .keys span { color: var(--dim); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+           max-width: 76vw; padding: 8px 15px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .35s;
+           background: var(--toast); border: 1px solid var(--stroke); pointer-events: none; }
+  #toast.on { opacity: 1; }
+
+  /* 工具台：顶部大字计时 / 舞台 / 源清单 */
+  .toolhead { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 14px; padding: 16px 18px;
+              border: 1px solid var(--stroke); border-radius: 16px; background: var(--panel); }
+  .bigclock { font: 700 34px/1 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+              letter-spacing: .03em; }
+  .toolhead .note { color: var(--dim); font-size: 12px; flex: 1; min-width: 180px; }
+  .stage { position: relative; aspect-ratio: 16 / 9; max-height: 46vh; border-radius: 12px; overflow: hidden;
+           background: rgba(0,0,0,.52); display: grid; place-items: center; }
+  /* 占位文字和 video 叠在同一格里；没开始录时 video 不参与绘制，否则下面会多出一条黑边。 */
+  .stage > * { grid-area: 1 / 1; }
+  .stage video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .stage video:not(.on) { visibility: hidden; }
+  .stage .stage-empty, .shotstage .stage-empty { color: #aab4aa; font-size: 12px; }
+  .stage-empty[hidden] { display: none; }
+
+  .srchead { margin: 10px 0 4px; font-size: 11px; color: var(--dim); letter-spacing: .04em; }
+  .srchead:first-child { margin-top: 0; }
+  .srcgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+  .src { text-align: left; font: inherit; color: var(--paper); padding: 6px; cursor: pointer; overflow: hidden;
+         border: 1px solid var(--stroke); border-radius: 11px; background: var(--card); }
+  .src:hover { background: var(--hover); }
+  .src[aria-pressed=true] { border-color: var(--blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 40%, transparent); }
+  .src .thumb { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; border-radius: 7px;
+                background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); }
+  .src .nothumb { width: 100%; aspect-ratio: 16 / 10; border-radius: 7px; display: grid; place-items: center;
+                  background: rgba(0,0,0,.25); color: var(--dim); font-size: 22px; }
+  .src .meta { display: block; padding: 5px 3px 1px; }
+  .src .meta b { display: block; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src .meta i { display: block; font-style: normal; font-size: 10px; color: var(--dim); }
+
+  .optrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 0;
+            border-bottom: 1px dashed var(--stroke2); }
+  .optrow:last-child { border-bottom: 0; }
+  .optlabel { width: 74px; flex: none; color: var(--dim); font-size: 12px; }
+  .optrow .note { color: var(--dim); font-size: 12px; }
+
+  .filelist { display: flex; flex-direction: column; gap: 8px; }
+  .fitem { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--stroke);
+           border-radius: 11px; background: var(--card); }
+  .fitem .fname { flex: 1; min-width: 0; }
+  .fitem .fname b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fitem .fname span { font-size: 11px; color: var(--dim); }
+
+  .countdown { position: fixed; inset: 0; z-index: 45; display: none; place-items: center; text-align: center;
+               background: rgba(6,9,8,.66); color: #fff; }
+  .countdown.on { display: grid; }
+  .countdown b { display: block; font: 700 96px/1 ui-monospace, Menlo, monospace; }
+  .countdown span { font-size: 14px; opacity: .8; }
+
+  .shotstage { position: relative; border-radius: 12px; background: rgba(0,0,0,.28); padding: 10px;
+               min-height: 170px; display: grid; place-items: center; }
+  .shotwrap { position: relative; line-height: 0; max-width: 100%; overflow: hidden; border-radius: 8px; cursor: crosshair; }
+  .shotwrap[hidden] { display: none; }
+  .shotwrap img { max-width: 100%; max-height: 52vh; display: block; user-select: none; -webkit-user-drag: none; }
+  .shotbox { position: absolute; border: 1.5px solid #fff; background: rgba(10,132,255,.16);
+             box-shadow: 0 0 0 9999px rgba(0,0,0,.34); pointer-events: none; }
+  .shotbox[hidden] { display: none; }
+
+  .clipitem { display: flex; gap: 12px; padding: 10px 12px; border: 1px solid var(--stroke);
+              border-radius: 12px; background: var(--card); margin-bottom: 8px; cursor: pointer; }
+  .clipitem:hover { border-color: color-mix(in srgb, var(--blue) 45%, var(--stroke)); }
+  .clipitem .body { flex: 1; min-width: 0; }
+  .clipitem .txt { white-space: pre-wrap; word-break: break-word; max-height: 4.8em; overflow: hidden; font-size: 13px; }
+  .clipitem .when { font-size: 11px; color: var(--dim); margin-bottom: 3px; display: flex; gap: 8px; align-items: center; }
+  .clipitem .fav { color: var(--amber); }
+  .clipitem img { width: 128px; max-height: 82px; object-fit: cover; border-radius: 7px; flex: none; }
+  .clipitem .acts { display: flex; flex-direction: column; gap: 4px; flex: none; }
+  .iconbtn { font: inherit; font-size: 12px; line-height: 1; padding: 5px 7px; border-radius: 7px; cursor: pointer;
+             color: var(--dim); background: transparent; border: 1px solid transparent; }
+  .iconbtn:hover { background: var(--hover); border-color: var(--stroke); color: var(--paper); }
+
+  .timerbig { font: 700 64px/1.05 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center;
+              font-variant-numeric: tabular-nums; letter-spacing: .04em; padding: 20px 0 4px; }
+  .timersub { text-align: center; color: var(--dim); font-size: 12px; min-height: 20px; }
+  #tskip { display: none; }
+  body[data-timer=pomo] #tskip { display: inline-flex; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat { padding: 12px 14px; border: 1px solid var(--stroke); border-radius: 13px; background: var(--card); }
+  .stat span { color: var(--dim); font-size: 12px; }
+  .stat b { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 999px; background: var(--stroke2); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--c, var(--blue)); transition: width .4s; }
+
+  .drop { border: 1.5px dashed var(--stroke); border-radius: 14px; padding: 26px 18px; text-align: center;
+          color: var(--dim); cursor: pointer; font-size: 13px; }
+  .drop.over { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); color: var(--paper); }
+  .hitem { border: 1px solid var(--stroke); border-radius: 12px; padding: 10px 12px; background: var(--card); margin-top: 10px; }
+  .hitem .hline { display: flex; gap: 10px; align-items: baseline; }
+  .hitem .hline b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .hitem .hline span { color: var(--dim); font-size: 11px; flex: none; }
+  .hitem .hstat { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .hashrows { display: grid; grid-template-columns: 52px 1fr auto; gap: 4px 10px; font-size: 12px; margin-top: 8px; align-items: center; }
+  .hashrows dt { color: var(--dim); }
+  .hashrows dd { margin: 0; }
+  .hashrows code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; word-break: break-all; }
+</style>
+</head>
+<body data-view="proj">
+<div class="app">
+  <aside class="side">
+    <div class="drag"></div>
+    <div class="brand" id="brand">督导的软件</div>
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>
+      </svg>
+      <input id="q" placeholder="搜索项目" autocomplete="off">
+    </div>
+    <div class="rows" id="rows"></div>
+    <div class="sidefoot" id="sidefoot">读取中…</div>
+  </aside>
+
+  <main class="pane">
+    <div class="panehead">
+      <div>
+        <h1 id="ptitle">探索</h1>
+        <div class="sub" id="psub"></div>
+      </div>
+      <div class="grow"></div>
+      <div class="pill" id="statepill">读取中…</div>
+      <button class="btn primary" id="btn-site">进入网站</button>
+    </div>
+
+    <div class="views">
+      <section class="view" data-v="proj">
+        <div class="hero">
+          <svg class="mark" viewBox="0 0 46 46" aria-hidden="true">
+            <line x1="4" y1="38" x2="42" y2="38"/><line x1="4" y1="9" x2="42" y2="9"/>
+            <path d="M12 38 L17 9 M23 38 L23 9 M34 38 L29 9"/>
+            <rect x="19" y="22" width="8" height="16"/><path d="M19 22 L17 18 L29 18 L27 22"/>
+          </svg>
+          <div>
+            <b>督导的软件</b>
+            <span id="herosub"></span>
+          </div>
+          <div class="grow"></div>
+        </div>
+        <div class="grid" id="cards"></div>
+        <div class="hint" id="projhint"></div>
+      </section>
+
+      <section class="view" data-v="recent">
+        <div class="panel" style="--c:var(--blue)">
+          <header><h2>最近打开</h2><span class="note">最多记 6 个，点卡片直接在新窗口打开</span></header>
+          <div class="grid" id="recent"></div>
+          <div class="hint" id="recenthint"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="rec">
+        <div class="toolhead">
+          <div class="bigclock" id="rectime">00:00</div>
+          <div class="note" id="recnote">选好画面，点开始录制。录出来的文件在「影片 / 督导录屏」。</div>
+          <div class="rowbtns" style="margin-top:0">
+            <button class="btn primary" id="recstart">开始录制</button>
+            <button class="btn" id="recpause" disabled>暂停</button>
+            <button class="btn danger" id="recstop" disabled>停止并保存</button>
+          </div>
+        </div>
+
+        <div class="panel" style="--c:var(--rose)">
+          <header><h2>画面预览</h2><span class="note" id="recpnote">录制时这里实时预览；录完可以直接回放</span></header>
+          <div class="stage">
+            <div class="stage-empty" id="recstageempty">还没开始录制</div>
+            <video id="recpreview" muted autoplay playsinline></video>
+          </div>
+        </div>
+
+        <div class="panel" style="--c:var(--teal)">
+          <header>
+            <h2>录制哪块屏幕</h2><span class="note">屏幕和窗口都能录，点一张卡片选它</span>
+            <span class="grow"></span>
+            <button class="btn small" id="recsrc-refresh">刷新列表</button>
+          </header>
+          <div id="recsrc"><div class="hint">正在读屏幕和窗口…</div></div>
+          <div class="hint" id="recsrchint"></div>
+        </div>
+
+        <div class="panel" style="--c:var(--violet)">
+          <header><h2>录制参数</h2><span class="note">改完下一段生效</span></header>
+          <div class="optrow">
+            <span class="optlabel">帧率</span>
+            <div class="seg" id="fpsseg">
+              <button data-fps="24">24</button><button data-fps="30">30</button><button data-fps="60">60</button>
+            </div>
+            <span class="note">录课 30 就够，打游戏用 60，文件更大</span>
+          </div>
+          <div class="optrow">
+            <span class="optlabel">画质</span>
+            <div class="seg" id="qseg">
+              <button data-mbps="4">省空间 4M</button><button data-mbps="8">清晰 8M</button><button data-mbps="14">超清 14M</button>
+            </div>
+            <span class="note">码率越高越清楚，也越占地方</span>
+          </div>
+          <div class="optrow">
+            <span class="optlabel">倒数</span>
+            <div class="seg" id="cdseg">
+              <button data-cd="0">立刻</button><button data-cd="3">3 秒</button><button data-cd="5">5 秒</button>
+            </div>
+            <span class="note">给自己留点准备时间</span>
+          </div>
+          <div class="optrow">
+            <span class="optlabel">鼠标</span>
+            <label class="sw"><input type="checkbox" id="reccursor" checked> 画面里显示鼠标指针</label>
+          </div>
+          <div class="optrow">
+            <span class="optlabel">麦克风</span>
+            <label class="sw"><input type="checkbox" id="recmic" checked> 录麦克风</label>
+            <select id="recmicdev"><option value="">默认麦克风</option></select>
+            <button class="btn small" id="recmicrefresh">刷新设备</button>
+          </div>
+          <div class="optrow">
+            <span class="optlabel">系统声音</span>
+            <label class="sw"><input type="checkbox" id="recsys"> 录电脑里正在放的声音</label>
+            <span class="note" id="recsysnote">macOS 上浏览器内核拿不到系统声，只能录麦克风；Windows 11 可以。</span>
+          </div>
+          <div class="rowbtns" id="recprivacy" hidden>
+            <span class="note">第一次录屏 macOS 会问权限；要是黑屏，去系统设置里勾上：</span>
+            <button class="btn small" id="privacy-screen">屏幕录制权限</button>
+            <button class="btn small" id="privacy-mic">麦克风权限</button>
+          </div>
+        </div>
+
+        <div class="panel" style="--c:var(--amber)">
+          <header><h2>最近录屏</h2><span class="note" id="reclistnote"></span></header>
+          <div class="filelist" id="reclist"></div>
+          <div class="rowbtns"><button class="btn" id="recopen">打开录制文件夹</button></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="shot">
+        <div class="panel" style="--c:var(--teal)">
+          <header><h2>截取画面</h2><span class="note">选屏幕 → 等倒数 → 截图 → 拖动裁剪</span></header>
+          <div class="optrow">
+            <span class="optlabel">倒数</span>
+            <div class="seg" id="cdseg-shot">
+              <button data-cd="0">立刻</button><button data-cd="3">3 秒</button><button data-cd="5">5 秒</button><button data-cd="10">10 秒</button>
+            </div>
+            <button class="btn primary" id="shottake">截图</button>
+          </div>
+        </div>
+
+        <div class="panel" style="--c:var(--blue)">
+          <header>
+            <h2>截取哪块屏幕</h2><span class="note">屏幕和窗口都能截，点一张卡片选它</span>
+            <span class="grow"></span>
+            <button class="btn small" id="shotrefresh">刷新列表</button>
+          </header>
+          <div id="shotsrc"><div class="hint">正在读屏幕和窗口…</div></div>
+          <div class="hint" id="shotsrchint"></div>
+        </div>
+
+        <div class="panel" style="--c:var(--olive)">
+          <header><h2>预览与裁剪</h2><span class="note" id="shotnote">在图上拖一块区域；不选就存整张</span></header>
+          <div class="shotstage">
+            <div class="stage-empty" id="shotempty">还没有截图</div>
+            <div class="shotwrap" id="shotwrap" hidden>
+              <img id="shotimg" alt="截图预览">
+              <div class="shotbox" id="shotbox" hidden></div>
+            </div>
+          </div>
+          <div class="rowbtns">
+            <button class="btn primary" id="shotsave" disabled>保存 PNG</button>
+            <button class="btn" id="shotcopy" disabled>复制到剪贴板</button>
+            <button class="btn" id="shotclearsel" disabled>取消选区</button>
+            <button class="btn" id="shotfolder">打开截图文件夹</button>
+          </div>
+          <div class="hint" id="shotinfo"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="clip">
+        <div class="panel" style="--c:var(--violet)">
+          <header>
+            <h2>剪贴板历史</h2><span class="note">复制过的东西都在这；App 在后台也照样记</span>
+            <span class="grow"></span>
+            <label class="sw"><input type="checkbox" id="clipon" checked> 自动记录</label>
+            <button class="btn small" id="clipclear">清空</button>
+          </header>
+          <div id="cliplist"><div class="hint">还没有记录。随便复制一段文字或一张图试试。</div></div>
+          <div class="hint">点一条就复制回剪贴板；☆ 置顶，× 删除。图片存在内存里，重启 App 后只保留文字。</div>
+        </div>
+      </section>
+
+      <section class="view" data-v="timer">
+        <div class="panel" style="--c:var(--amber)">
+          <header>
+            <h2>计时器</h2><span class="note">倒计时、秒表、番茄钟</span>
+            <span class="grow"></span>
+            <div class="seg" id="tmodeseg">
+              <button data-mode="count">倒计时</button><button data-mode="stop">秒表</button><button data-mode="pomo">番茄钟</button>
+            </div>
+          </header>
+          <div class="timerbig" id="tbig">05:00</div>
+          <div class="timersub" id="tsub"></div>
+          <div class="rowbtns" style="justify-content:center">
+            <button class="btn primary" id="tstart">开始</button>
+            <button class="btn" id="tskip">跳过</button>
+            <button class="btn" id="treset">重置</button>
+          </div>
+          <div class="optrow" style="justify-content:center;border:0;margin-top:6px">
+            <span class="optlabel">快捷</span>
+            <div class="seg" id="tpreset">
+              <button data-min="1">1 分</button><button data-min="5">5 分</button><button data-min="10">10 分</button><button data-min="25">25 分</button>
+            </div>
+          </div>
+          <div class="hint" id="thint">倒计时用快捷分钟数；番茄钟固定 25 分钟专注 + 5 分钟休息，跳过会直接进下一段。</div>
+        </div>
+      </section>
+
+      <section class="view" data-v="sys">
+        <div class="panel" style="--c:var(--blue)">
+          <header><h2>系统状态</h2><span class="note" id="sysnote">每 2 秒刷新一次</span></header>
+          <div class="stats">
+            <div class="stat" style="--c:var(--blue)"><span>CPU</span><b id="syscpu">—</b><div class="bar"><i id="syscpubar"></i></div></div>
+            <div class="stat" style="--c:var(--teal)"><span>内存</span><b id="sysmem">—</b><div class="bar"><i id="sysmembar"></i></div></div>
+            <div class="stat" style="--c:var(--violet)"><span>磁盘</span><b id="sysdisk">—</b><div class="bar"><i id="sysdiskbar"></i></div></div>
+            <div class="stat" style="--c:var(--amber)"><span>本 App 占用</span><b id="sysapp">—</b><div class="bar"><i id="sysappbar"></i></div></div>
+          </div>
+          <dl class="kv" id="syskv"></dl>
+        </div>
+      </section>
+
+      <section class="view" data-v="hash">
+        <div class="panel" style="--c:var(--violet)">
+          <header><h2>文件校验</h2><span class="note">一次读出 MD5／SHA-1／SHA-256，大文件也不占内存</span></header>
+          <div class="drop" id="hashdrop">把文件拖到这里，或者 <b>点一下选文件</b><div class="hint">可以一次选多个</div></div>
+          <input type="file" id="hashfile" multiple hidden>
+          <div class="rowbtns">
+            <button class="btn" id="hashpick">选择文件…</button>
+            <button class="btn" id="hashclear">清空列表</button>
+          </div>
+          <div id="hashlist"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="upd">
+        <div class="panel" style="--c:var(--olive)">
+          <header><h2>更新与离线包</h2><span class="note">联网自动查；不联网玩随包那份</span></header>
+          <dl class="kv" id="upd"></dl>
+          <div class="rowbtns">
+            <button class="btn" id="btn-check">检查更新</button>
+            <button class="btn" id="btn-restore">还原成随包版本</button>
+            <button class="btn" id="btn-cache">打开缓存目录</button>
+            <button class="btn" id="btn-web">用浏览器打开网站</button>
+          </div>
+          <div class="hint" id="updhint"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="app">
+        <div class="panel" style="--c:var(--teal)">
+          <header><h2>外观与玻璃</h2><span class="note" id="matnote"></span></header>
+          <dl class="kv">
+            <dt>明暗模式</dt><dd><div class="seg" id="themeseg"></div></dd>
+            <dt>界面材质</dt><dd><div class="seg" id="matseg"></div></dd>
+            <dt>界面大小</dt><dd><input type="range" id="zoom" min="0.75" max="1.5" step="0.05"> <span id="zoomv"></span></dd>
+            <dt>窗口置顶</dt><dd><label class="sw"><input type="checkbox" id="ontop"> 让首页一直浮在最前</label></dd>
+          </dl>
+          <div class="hint" id="mathint"></div>
+          <div class="hint" id="themehint"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="abt">
+        <div class="panel" style="--c:var(--violet)">
+          <header><h2>关于与帮助</h2><span class="note">第一次打开要看这里</span></header>
+          <dl class="kv" id="about"></dl>
+          <div class="hint">没有开发者签名：第一次打开请右键 App 图标 →「打开」，之后双击即可。<br>
+            关掉窗口不会退出：App 留在菜单栏（Mac）／任务栏右下角（Windows），点图标就能回来。</div>
+          <div class="keys" style="margin-top:12px">
+            <div><b>⌘/Ctrl ⇧ U</b><span>检查更新</span></div>
+            <div><b>⌘/Ctrl ⇧ H</b><span>回到首页</span></div>
+            <div><b>F11</b><span>全屏</span></div>
+            <div><b>⌘/Ctrl R</b><span>重新载入当前页</span></div>
+            <div><b>⌘/Ctrl +/−</b><span>页面缩放</span></div>
+            <div><b>Esc</b><span>关掉项目里的弹层</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+<div class="countdown" id="reccount"><div><b>3</b><span>秒后开始录制</span></div></div>
+<div class="countdown" id="shotcount"><div><b>3</b><span>秒后截图</span></div></div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const HUE = { rose: 'var(--rose)', olive: 'var(--olive)', teal: 'var(--teal)', violet: 'var(--violet)', blue: 'var(--blue)' };
+  const MATS = [['auto', '自动'], ['glass', '系统玻璃'], ['opaque', '不透明']];
+  const MAT_CN = Object.fromEntries(MATS);
+  const THEMES = [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']];
+  const STATE_CN = {
+    idle: '准备中', checking: '正在检查更新', downloading: '正在下载新版', updated: '本次已更新',
+    latest: '已是最新', offline: '连不上更新服务器', error: '这次没更新成'
+  };
+
+  // 侧栏图标全部手画：24 格、描边、圆头。
+  const ICO = {
+    star: '<circle cx="12" cy="12" r="8.4"/><path d="M12 8.2l1.7 3.5 3.8.5-2.8 2.7.7 3.8-3.4-1.9-3.4 1.9.7-3.8-2.8-2.7 3.8-.5z"/>',
+    clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.2 2"/>',
+    video: '<rect x="2.8" y="6" width="12.4" height="12" rx="2.6"/><path d="M15.2 10.4l5.2-3.2v9.6l-5.2-3.2z"/>',
+    camera: '<path d="M4 7.6h3l1.6-2.4h6.8L17 7.6h3a1.6 1.6 0 0 1 1.6 1.6v9a1.6 1.6 0 0 1-1.6 1.6H4A1.6 1.6 0 0 1 2.4 18.2v-9A1.6 1.6 0 0 1 4 7.6z"/><circle cx="12" cy="13.4" r="3.6"/>',
+    clip: '<path d="M9 4.6H7.2A1.8 1.8 0 0 0 5.4 6.4v13.2a1.8 1.8 0 0 0 1.8 1.8h9.6a1.8 1.8 0 0 0 1.8-1.8V6.4a1.8 1.8 0 0 0-1.8-1.8H15"/><rect x="9" y="2.6" width="6" height="3.6" rx="1.4"/><path d="M9 11h6M9 14.4h6M9 17.6h3.4"/>',
+    timer: '<circle cx="12" cy="13.4" r="7.4"/><path d="M12 9.8v3.8l2.6 1.8"/><path d="M9.2 2.8h5.6"/>',
+    pulse: '<path d="M2.6 12.4h4l2-5.4 3.2 10.4 2.2-6.2 1.6 3h5.8"/>',
+    shield: '<path d="M12 2.8l7.4 3v6.2c0 4.4-3.1 7.7-7.4 9.2-4.3-1.5-7.4-4.8-7.4-9.2V5.8z"/><path d="M8.6 12l2.4 2.4 4.4-4.6"/>',
+    down: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.8v6.4M9.2 12l2.8 2.8L14.8 12"/><path d="M8.4 16.6h7.2"/>',
+    palette: '<path d="M12 20.2a8 8 0 1 1 8-8c0 2.2-1.8 3.2-3.4 3.2h-1.4a1.9 1.9 0 0 0-1.4 3.2 1.7 1.7 0 0 1-1.8 1.6z"/><circle cx="8" cy="11.6" r="1.1"/><circle cx="11.6" cy="8" r="1.1"/><circle cx="15.8" cy="9.8" r="1.1"/>',
+    info: '<circle cx="12" cy="12" r="8.4"/><path d="M12 11.2v5M12 8.1h.01"/>'
+  };
+  const svg = (k, c) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round" style="--c:' + c + '">' + (ICO[k] || ICO.star) + '</svg>';
+
+  let INFO = null, VIEW = 'proj', query = '';
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(t.__h); t.__h = setTimeout(() => t.classList.remove('on'), 2800);
+  }
+  function mb(n) { return (n / 1048576).toFixed(2) + ' MB'; }
+  function fmtBytes(n) {
+    if (!n) return '0 B';
+    const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i ? n.toFixed(n < 10 ? 1 : 0) : String(n)) + ' ' + u[i];
+  }
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+  function fmtUptime(sec) {
+    const s = Math.floor(sec || 0), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    return (d ? d + ' 天 ' : '') + (h || d ? h + ' 小时 ' : '') + m + ' 分钟';
+  }
+  function timeAgo(ts) {
+    const d = Date.now() - ts;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    const t = new Date(ts);
+    const p = (n) => String(n).padStart(2, '0');
+    return (t.getMonth() + 1) + '-' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes());
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function fileUrl(p) {
+    return 'file://' + String(p).split('/').map(encodeURIComponent).join('/');
+  }
+
+  // ── 侧栏与视图 ──
+  const NAV = [
+    { k: 'proj', ico: 'star', lb: '探索', c: 'var(--blue)' },
+    { k: 'recent', ico: 'clock', lb: '最近打开', c: 'var(--blue)' },
+    { sep: true },
+    { k: 'rec', ico: 'video', lb: '录屏台', c: 'var(--rose)' },
+    { k: 'shot', ico: 'camera', lb: '截图台', c: 'var(--teal)' },
+    { k: 'clip', ico: 'clip', lb: '剪贴板历史', c: 'var(--violet)' },
+    { k: 'timer', ico: 'timer', lb: '计时器', c: 'var(--amber)' },
+    { k: 'sys', ico: 'pulse', lb: '系统状态', c: 'var(--blue)' },
+    { k: 'hash', ico: 'shield', lb: '文件校验', c: 'var(--olive)' },
+    { sep: true },
+    { k: 'upd', ico: 'down', lb: '更新与离线包', c: 'var(--blue)' },
+    { k: 'app', ico: 'palette', lb: '外观与玻璃', c: 'var(--blue)' },
+    { k: 'abt', ico: 'info', lb: '关于与帮助', c: 'var(--blue)' }
+  ];
+  const TITLES = {
+    proj: '探索', recent: '最近打开', rec: '录屏台', shot: '截图台', clip: '剪贴板历史',
+    timer: '计时器', sys: '系统状态', hash: '文件校验', upd: '更新与离线包', app: '外观与玻璃', abt: '关于与帮助'
+  };
+
+  function pending() {
+    if (!INFO) return 0;
+    if (INFO.state === 'updated' || INFO.state === 'downloading') return 1;
+    return INFO.remoteRev && INFO.remoteRev !== INFO.localRev ? 1 : 0;
+  }
+  function renderNav() {
+    $('#rows').innerHTML = NAV.map((r) => r.sep ? '<div class="sep"></div>'
+      : `<button class="row" data-k="${r.k}" style="--c:${r.c}">${svg(r.ico, r.c)}` +
+        `<span class="lb">${r.lb}</span>` +
+        `${r.k === 'rec' && REC.active ? '<span class="badge">REC</span>' : ''}` +
+        `${r.k === 'upd' && pending() ? '<span class="badge">' + pending() + '</span>' : ''}</button>`).join('');
+    const cur = document.body.dataset.k || 'proj';
+    $$('.row').forEach((b) => b.setAttribute('aria-current', b.dataset.k === cur));
+  }
+  function setView(key) {
+    const v = String(key || 'proj').split(':')[0];
+    VIEW = TITLES[v] ? v : 'proj';
+    document.body.dataset.view = VIEW;
+    document.body.dataset.k = VIEW;
+    $$('.view').forEach((s) => s.classList.toggle('on', s.dataset.v === VIEW));
+    renderNav(); renderHead(); updateRecUI(); updatePill();
+    $('.views').scrollTop = 0;
+    if (VIEW === 'rec' || VIEW === 'shot') {
+      if (SCR.loaded) { renderSources('rec'); renderSources('shot'); } else loadSources();
+      if (VIEW === 'rec') refreshRecList();
+    }
+    if (VIEW === 'sys') startSysPoll(); else stopSysPoll();
+    if (VIEW === 'clip') refreshClip();
+    if (VIEW === 'hash') renderHash();
+    if (VIEW === 'timer') timerPaint();
+    if (VIEW === 'upd') renderUpdate();
+    if (VIEW === 'app') { renderMat(); renderTheme(); }
+  }
+  function renderHead() {
+    if (!INFO) return;
+    $('#ptitle').textContent = TITLES[VIEW] || '探索';
+    const i = INFO;
+    if (VIEW === 'proj') {
+      const n = shown().length;
+      $('#psub').textContent = n + ' 个项目' + (query ? ' · 搜索「' + query + '」' : '') + ' · 点卡片直接开新窗口';
+    } else {
+      $('#psub').textContent = {
+        recent: '最多记 6 个', rec: '录制屏幕或窗口 · 文件存到「影片 / 督导录屏」',
+        shot: '截屏幕、裁一块、存 PNG 或复制', clip: '复制过的东西都在这',
+        timer: '倒计时 / 秒表 / 番茄钟', sys: 'CPU、内存、磁盘、本 App 占用',
+        hash: 'MD5 / SHA-1 / SHA-256', upd: '本地 ' + i.localRev,
+        app: (MAT_CN[i.tier] || i.tier) + ' · ' + (i.dark ? '深色' : '浅色'),
+        abt: 'App ' + i.appVersion
+      }[VIEW] || '';
+    }
+  }
+
+  // ── 项目卡片 ──
+  function shown() {
+    if (!INFO) return [];
+    const q = query.toLowerCase();
+    return INFO.projects.filter((p) => !q || (p.name + p.desc).toLowerCase().includes(q));
+  }
+  function sectionLabel(id) {
+    const s = INFO.sections.find((x) => x.id === id);
+    return s ? s.label : '';
+  }
+  function sectionHue(id) {
+    const s = INFO.sections.find((x) => x.id === id);
+    return HUE[s ? s.hue : 'blue'] || HUE.blue;
+  }
+  function cardHtml(p) {
+    return `<button class="card" data-open="${esc(p.name)}" style="--c:${sectionHue(p.sec)}">` +
+      `<b>${esc(p.name)}</b><span>${esc(p.desc)}</span>` +
+      `<i class="tag"><i></i>${esc(sectionLabel(p.sec))} · 打开</i></button>`;
+  }
+  function renderProjects() {
+    if (!INFO) return;
+    $('#cards').innerHTML = shown().map(cardHtml).join('') || '<div class="hint">没有匹配的项目，换个词试试。</div>';
+    $('#projhint').textContent = '一共 ' + INFO.projects.length + ' 个项目；离线也能玩，联网时启动会自动检查新版。';
+    $('#herosub').textContent = INFO.projects.length + ' 个项目 · 离线可玩 · 内容版本 ' + INFO.localRev;
+    const rec = INFO.projects.filter((p) => INFO.recent.includes(p.name));
+    $('#recent').innerHTML = rec.length ? rec.map(cardHtml).join('') : '';
+    $('#recenthint').textContent = rec.length ? '按打开的先后排，最前面是最近一次。'
+      : '还没打开过项目。回「探索」点任意一张卡片就进去了，这里会记住最近 6 个。';
+  }
+
+  // ── 更新 / 关于 / 外观 ──
+  function pillText() {
+    const i = INFO;
+    if (!i) return '读取中…';
+    if (i.state === 'latest') return '已是最新版 ' + (i.remoteRev || i.localRev);
+    if (i.state === 'updated') return '已更新到 ' + i.remoteRev;
+    return STATE_CN[i.state] || i.state;
+  }
+  function updatePill() {
+    const p = $('#statepill');
+    if (!p) return;
+    if (REC.active) {
+      p.textContent = '● 录制中 ' + fmtClock(REC.seconds);
+      p.classList.add('live');
+    } else {
+      p.classList.remove('live');
+      p.textContent = pillText();
+    }
+  }
+  function renderUpdate() {
+    if (!INFO) return;
+    const i = INFO;
+    const rows = [
+      ['当前状态', STATE_CN[i.state] || i.state],
+      ['本地版本', i.localRev + (i.fromUpdate ? '（更新来的）' : '（随包的）')],
+      ['远端版本', i.remoteRev || '还没查到'],
+      ['这次改动', i.notes || '—'],
+      ['站点大小', mb(i.siteBytes) + ' · ' + i.siteBytes.toLocaleString() + ' 字节'],
+      ['站点 md5', i.siteMd5],
+      ['随包大小', mb(i.bundledBytes)],
+      ['上次检查', i.checkedAt ? i.checkedAt.replace('T', ' ').slice(0, 19) : '—'],
+      ['更新源', i.url],
+      ['缓存文件', i.sitePath]
+    ];
+    $('#upd').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+    $('#updhint').textContent = i.siteMd5 === i.bundledMd5
+      ? '现在玩的这份跟随包的一模一样（md5 相同）。联网更新后这里会变成更新来的那一份。'
+      : '现在这份跟随包的不一样：更新过的版本在缓存文件里，随包那份仍然留在 App 内部，随时能还原回去。';
+  }
+  function renderAbout() {
+    if (!INFO) return;
+    const i = INFO;
+    const rows = [
+      ['App 版本', i.appVersion],
+      ['内容版本', i.localRev],
+      ['运行环境', 'Electron ' + i.electron + ' · Chrome ' + i.chrome],
+      ['系统', i.osLabel],
+      ['界面材质', (MAT_CN[i.tier] || i.tier) + (i.material === 'auto' ? '（自动判定）' : '（手动指定）')],
+      ['明暗模式', (THEMES.find((t) => t[0] === i.theme) || THEMES[0])[1]],
+      ['录制保存', i.recDir],
+      ['截图保存', i.shotDir],
+      ['存档目录', i.userData]
+    ];
+    $('#about').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+    $('#sidefoot').textContent = '督导的软件 ' + i.appVersion + ' · ' + (i.dark ? '深色' : '浅色');
+    $('#brand').textContent = '督导的软件 ' + i.appVersion;
+  }
+  function renderTheme() {
+    if (!INFO) return;
+    const cur = INFO.theme || 'auto';
+    $('#themeseg').innerHTML = THEMES.map(([id, label]) =>
+      `<button data-theme="${id}" aria-pressed="${cur === id}">${label}</button>`).join('');
+    $('#themehint').textContent = '默认跟随系统。手动选了以后一直用那个，直到你改回「跟随系统」。';
+    $('#matnote').textContent = '本机自动判定：' + (MAT_CN[INFO.autoTier] || INFO.autoTier) + '，现在用的是 ' + (MAT_CN[INFO.tier] || INFO.tier);
+  }
+  function renderMat() {
+    if (!INFO) return;
+    const i = INFO;
+    $('#matseg').innerHTML = MATS.map(([id, label]) =>
+      `<button data-m="${id}" aria-pressed="${i.material === id}">${label}</button>`).join('');
+    const why = {
+      glass: '系统玻璃＝窗底交给操作系统自己合成：macOS 走 NSVisualEffectView 原生 vibrancy，Windows 11 走 DWM 亚克力；页面只留半透明色，不自己模糊。',
+      opaque: '不透明＝纯色底，任何系统都能用，文字最清楚。'
+    };
+    $('#mathint').textContent = (why[i.tier] || '') + ' 想固定风格就手动选一种，选完立刻生效，重启也记得住。';
+    $('#zoom').value = i.zoom;
+    $('#zoomv').textContent = Math.round(i.zoom * 100) + '%';
+    $('#ontop').checked = !!i.alwaysOnTop;
+  }
+  function render() {
+    if (!INFO) return;
+    renderNav(); renderProjects(); renderUpdate(); renderAbout(); renderMat(); renderTheme();
+    renderHead(); updatePill(); updateRecUI();
+    if (INFO.platform === 'darwin') $('#recprivacy').hidden = false;
+    if (INFO.platform !== 'win32') {
+      $('#recsys').disabled = true;
+      $('#recsysnote').textContent = 'macOS 上浏览器内核拿不到系统声，只能录麦克风；Windows 11 可以录系统声。';
+    }
+  }
+  async function refresh() {
+    try { INFO = await window.ducao.info(); render(); } catch (e) { toast('读不到 App 信息：' + e.message); }
+  }
+
+  // ── 录屏台 ──
+  const SCR = { list: [], loaded: false, loading: false };
+  const REC = {
+    picked: '', fps: 30, mbps: 8, countdown: 3, cursor: true,
+    mic: true, micId: '', sys: false,
+    active: false, paused: false, starting: false, stopping: false,
+    rec: null, stream: null, ac: null, micStream: null,
+    chain: Promise.resolve(), startedAt: 0, pausedAt: 0, pausedTotal: 0, seconds: 0,
+    timerId: null, mime: '', ext: 'mp4', file: '', dir: '', name: '', last: null
+  };
+  const SHOT = { picked: '', countdown: 0, data: '', sel: null, w: 0, h: 0, busy: false };
+
+  function defaultsFor(v) {
+    const list = SCR.list;
+    const first = (list.find((s) => s.kind === 'screen') || list[0] || {}).id || '';
+    if (v === 'rec' && !list.some((s) => s.id === REC.picked)) REC.picked = first;
+    if (v === 'shot' && !list.some((s) => s.id === SHOT.picked)) SHOT.picked = first;
+  }
+  async function loadSources() {
+    if (SCR.loading) return;
+    SCR.loading = true;
+    try {
+      SCR.list = await window.ducao.recSources();
+      SCR.loaded = true;
+    } catch (e) {
+      const msg = '<div class="hint">屏幕列表读不出来：' + esc(e.message) + '</div>';
+      const r = $('#recsrc'), s = $('#shotsrc');
+      if (r) r.innerHTML = msg;
+      if (s) s.innerHTML = msg;
+      return;
+    } finally { SCR.loading = false; }
+    defaultsFor('rec'); defaultsFor('shot');
+    renderSources('rec'); renderSources('shot');
+    // 两个选源面板统一显示源数量提示
+    const screens = SCR.list.filter((s) => s.kind === 'screen').length;
+    const windows = SCR.list.length - screens;
+    const tip = '共 ' + screens + ' 块屏幕 · ' + windows + ' 个窗口。点卡片选中，蓝色的就是当前选中的。';
+    const h1 = $('#recsrchint'), h2 = $('#shotsrchint');
+    if (h1) h1.textContent = tip;
+    if (h2) h2.textContent = tip;
+  }
+  function renderSources(which) {
+    const box = which === 'rec' ? $('#recsrc') : $('#shotsrc');
+    if (!box || !SCR.loaded) return;
+    const picked = which === 'rec' ? REC.picked : SHOT.picked;
+    const screens = SCR.list.filter((s) => s.kind === 'screen');
+    const windows = SCR.list.filter((s) => s.kind !== 'screen');
+    const group = (title, list) => {
+      if (!list.length) return '';
+      return '<div class="srchead">' + title + '</div><div class="srcgrid">' + list.map((s) => {
+        const thumb = s.thumb ? `<img class="thumb" src="${s.thumb}" alt="">`
+          : s.icon ? `<img class="thumb" src="${s.icon}" style="object-fit:contain;padding:14%" alt="">`
+          : '<div class="nothumb">▣</div>';
+        return `<button class="src" data-id="${esc(s.id)}" aria-pressed="${s.id === picked}">${thumb}` +
+          `<span class="meta"><b>${esc(s.name || '未命名窗口')}</b><i>${s.kind === 'screen' ? '整块屏幕' : '窗口'}` +
+          `${s.id === picked ? ' · 已选' : ''}</i></span></button>`;
+      }).join('') + '</div>';
+    };
+    box.innerHTML = group('屏幕', screens) + group('窗口', windows) || '<div class="hint">没找到能录的画面。</div>';
+  }
+  function updateRecUI() {
+    const btn = $('#recstart');
+    if (!btn) return;
+    btn.disabled = REC.active || REC.starting;
+    btn.textContent = REC.starting ? '准备中…' : '开始录制';
+    $('#recpause').disabled = !REC.active;
+    $('#recpause').textContent = REC.paused ? '继续' : '暂停';
+    $('#recstop').disabled = !REC.active;
+    $('#rectime').textContent = fmtClock(REC.active ? REC.seconds : 0);
+    if (REC.active) {
+      const src = SCR.list.find((s) => s.id === REC.picked);
+      $('#recnote').textContent = (REC.paused ? '已暂停' : '正在录制') +
+        (src ? ' · ' + src.name : '') + (REC.mime ? ' · ' + REC.mime.split(';')[0] : '');
+    } else if (REC.last) {
+      $('#recnote').textContent = '上次保存：' + REC.last.name + ' · ' + fmtBytes(REC.last.bytes);
+    }
+    updatePill();
+  }
+  function pickMime() {
+    const c = [
+      ['video/mp4;codecs=avc1.42E01E', 'mp4'],
+      ['video/mp4', 'mp4'],
+      ['video/webm;codecs=vp9,opus', 'webm'],
+      ['video/webm;codecs=vp8,opus', 'webm'],
+      ['video/webm', 'webm']
+    ];
+    for (const [mime, ext] of c) {
+      try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(mime)) return { mime, ext }; } catch { /* 继续试下一种 */ }
+    }
+    return { mime: '', ext: 'webm' };
+  }
+  async function buildStream(display) {
+    const video = display.getVideoTracks();
+    let micStream = null;
+    if (REC.mic) {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: REC.micId ? { deviceId: { exact: REC.micId } } : true
+        });
+      } catch (e) { toast('麦克风没拿到：' + (e.message || e)); }
+    }
+    const sysTracks = display.getAudioTracks();
+    if (!micStream && !sysTracks.length) return new MediaStream(video);
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    try { await ac.resume(); } catch { /* 有些系统要手势后才恢复 */ }
+    const dest = ac.createMediaStreamDestination();
+    if (micStream) ac.createMediaStreamSource(micStream).connect(dest);
+    if (sysTracks.length) ac.createMediaStreamSource(new MediaStream(sysTracks)).connect(dest);
+    REC.ac = ac; REC.micStream = micStream;
+    return new MediaStream([...video, ...dest.stream.getAudioTracks()]);
+  }
+  function cleanupAudio() {
+    try { if (REC.micStream) REC.micStream.getTracks().forEach((t) => t.stop()); } catch { /* 已经停了 */ }
+    try { if (REC.ac) REC.ac.close(); } catch { /* 已经关了 */ }
+    REC.micStream = null; REC.ac = null;
+  }
+  function countdown(n, box, label) {
+    return new Promise((resolve) => {
+      n = Number(n) || 0;
+      if (n <= 0) return resolve();
+      box.classList.add('on');
+      let left = n;
+      const b = box.querySelector('b'), s = box.querySelector('span');
+      const paint = () => { b.textContent = left; s.textContent = label; };
+      paint();
+      const t = setInterval(() => {
+        left -= 1;
+        if (left <= 0) { clearInterval(t); box.classList.remove('on'); resolve(); }
+        else paint();
+      }, 1000);
+    });
+  }
+  async function startRec() {
+    if (REC.active || REC.starting) return;
+    if (!REC.picked) { toast('先在下面选一块屏幕或窗口'); return; }
+    REC.starting = true; updateRecUI();
+    let stream = null;
+    try {
+      await countdown(REC.countdown, $('#reccount'), '秒后开始录制');
+      await window.ducao.recPick(REC.picked);
+      const display = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: REC.fps }, cursor: REC.cursor ? 'always' : 'never' },
+        audio: !!REC.sys
+      });
+      stream = await buildStream(display);
+      if (!stream.getVideoTracks().length) throw new Error('没有拿到画面');
+      const m = pickMime();
+      const started = await window.ducao.recStart(m.ext);
+      if (!started.ok) throw new Error(started.why);
+      REC.file = started.file; REC.dir = started.dir; REC.name = started.name;
+      REC.mime = m.mime; REC.ext = m.ext;
+      const rec = new MediaRecorder(stream, {
+        ...(m.mime ? { mimeType: m.mime } : {}),
+        videoBitsPerSecond: REC.mbps * 1000000,
+        audioBitsPerSecond: 128000
+      });
+      rec.ondataavailable = (ev) => {
+        if (!ev.data || !ev.data.size) return;
+        REC.chain = REC.chain.then(async () => {
+          const buf = await ev.data.arrayBuffer();
+          await window.ducao.recChunk(new Uint8Array(buf));
+        }).catch(() => {});
+      };
+      rec.onerror = (ev) => toast('录制出错：' + (ev.error && ev.error.message ? ev.error.message : '未知'));
+      const track = stream.getVideoTracks()[0];
+      track.addEventListener('ended', () => { if (REC.active) stopRec(); });
+      rec.start(1000);
+      REC.rec = rec; REC.stream = stream;
+      REC.active = true; REC.paused = false; REC.stopping = false;
+      REC.startedAt = Date.now(); REC.pausedAt = 0; REC.pausedTotal = 0; REC.seconds = 0;
+      $('#recstageempty').hidden = true;
+      const v = $('#recpreview');
+      v.controls = false; v.removeAttribute('src'); v.srcObject = stream; v.classList.add('on');
+      v.play().catch(() => {});
+      clearInterval(REC.timerId);
+      REC.timerId = setInterval(() => {
+        if (!REC.active) return;
+        const now = Date.now();
+        REC.seconds = Math.max(0, Math.floor(((REC.paused ? REC.pausedAt : now) - REC.startedAt - REC.pausedTotal) / 1000));
+        $('#rectime').textContent = fmtClock(REC.seconds);
+        updatePill(); renderNav();
+        window.ducao.recState({ active: true, paused: REC.paused, seconds: REC.seconds, file: REC.file });
+      }, 500);
+      window.ducao.recState({ active: true, paused: false, seconds: 0, file: REC.file });
+      updateRecUI();
+      toast('开始录制：' + started.name);
+    } catch (e) {
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      cleanupAudio();
+      if (REC.active) await stopRec(true);
+      else { try { await window.ducao.recStop(); } catch { /* 还没建文件 */ } }
+      const msg = String((e && e.message) || e);
+      if (/NotAllowed|denied|Permission/i.test(msg)) toast('系统没给屏幕权限：到「系统设置 → 隐私与安全性 → 屏幕录制」里勾上这个 App');
+      else toast('没开始成：' + msg);
+    } finally {
+      REC.starting = false; updateRecUI();
+    }
+  }
+  async function togglePause() {
+    if (!REC.active || !REC.rec) return;
+    try {
+      if (REC.paused) {
+        REC.pausedTotal += Date.now() - REC.pausedAt;
+        REC.rec.resume(); REC.paused = false;
+      } else {
+        REC.pausedAt = Date.now();
+        REC.rec.pause(); REC.paused = true;
+      }
+      updateRecUI();
+      window.ducao.recState({ active: true, paused: REC.paused, seconds: REC.seconds, file: REC.file });
+    } catch (e) { toast('暂停没成功：' + e.message); }
+  }
+  async function stopRec() {
+    if (!REC.active || REC.stopping) return;
+    REC.stopping = true; updateRecUI();
+    try {
+      const rec = REC.rec;
+      if (rec && rec.state !== 'inactive') {
+        // 先把 onstop 挂好，再 stop()：反过来写时 stop 抛错会走 catch 里的 resolve，
+        // 但真正在跑的录制若最后一片 dataavailable 还没落盘就被判结束，文件会缺尾。
+        await new Promise((resolve) => {
+          let settled = false;
+          const done = () => { if (!settled) { settled = true; resolve(); } };
+          rec.onstop = done;
+          try { rec.stop(); } catch { done(); }
+          // 保险：极端情况下 onstop 不触发，1.5 秒后强制往下走，别卡死停止按钮。
+          setTimeout(done, 1500);
+        });
+      }
+      // 等所有分片写完（含 stop 触发的最后一片），否则 finalize 会把 stream 关掉、
+      // 后续 chunk 写不进去，文件 0 字节。
+      await REC.chain.catch(() => {});
+      try { if (REC.stream) REC.stream.getTracks().forEach((t) => t.stop()); } catch { /* 已经停了 */ }
+      cleanupAudio();
+      clearInterval(REC.timerId); REC.timerId = null;
+      const saved = await window.ducao.recStop();
+      REC.active = false; REC.paused = false;
+      window.ducao.recState({ active: false, paused: false, seconds: 0, file: '' });
+      REC.rec = null; REC.stream = null;
+      if (saved.ok) {
+        REC.last = saved;
+        const v = $('#recpreview');
+        v.srcObject = null; v.src = fileUrl(saved.file); v.controls = true; v.classList.add('on');
+        $('#recpnote').textContent = '已保存 · ' + fmtBytes(saved.bytes);
+        toast('已保存 ' + saved.name + '（' + fmtBytes(saved.bytes) + '）');
+        refreshRecList();
+      } else {
+        toast('没保存成：' + (saved.why || '未知原因'));
+      }
+      $('#rectime').textContent = fmtClock(0);
+      updateRecUI(); renderNav();
+    } catch (e) {
+      toast('停止时出错：' + e.message);
+    } finally { REC.stopping = false; updateRecUI(); }
+  }
+  async function refreshRecList() {
+    try {
+      const r = await window.ducao.recList();
+      $('#reclistnote').textContent = '保存在 ' + r.dir;
+      $('#reclist').innerHTML = r.files.length ? r.files.map((f) =>
+        `<div class="fitem"><div class="fname"><b>${esc(f.name)}</b><span>${fmtBytes(f.bytes)} · ${timeAgo(f.mtime)}</span></div>` +
+        `<button class="btn small" data-recfile="${esc(f.path)}">在文件夹中显示</button></div>`).join('')
+        : '<div class="hint">还没有录屏。录完会自动出现在这里。</div>';
+    } catch (e) { $('#reclist').innerHTML = '<div class="hint">读不到录制列表：' + esc(e.message) + '</div>'; }
+  }
+  async function loadMics() {
+    const sel = $('#recmicdev');
+    try {
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const mics = devs.filter((d) => d.kind === 'audioinput');
+      sel.innerHTML = '<option value="">默认麦克风</option>' + mics.map((d, i) =>
+        `<option value="${esc(d.deviceId)}">${esc(d.label || '麦克风 ' + (i + 1))}</option>`).join('');
+      if (REC.micId && mics.some((d) => d.deviceId === REC.micId)) sel.value = REC.micId;
+    } catch { /* 没授权时只能看到空标签 */ }
+  }
+
+  // ── 截图台 ──
+  function selRect() {
+    const s = SHOT.sel;
+    if (!s) return null;
+    const wrap = $('#shotwrap');
+    const box = { x: Math.max(0, Math.min(s.x, s.x + s.w)), y: Math.max(0, Math.min(s.y, s.y + s.h)) };
+    box.w = Math.min(wrap.clientWidth - box.x, Math.abs(s.w));
+    box.h = Math.min(wrap.clientHeight - box.y, Math.abs(s.h));
+    return box.w > 4 && box.h > 4 ? box : null;
+  }
+  async function takeShot() {
+    if (SHOT.busy) return;
+    if (!SHOT.picked) { toast('先在下面选一块屏幕或窗口'); return; }
+    SHOT.busy = true;
+    try {
+      await countdown(SHOT.countdown, $('#shotcount'), '秒后截图');
+      await window.ducao.recPick(SHOT.picked);
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: false });
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.srcObject = stream;
+      await v.play().catch(() => {});
+      await new Promise((r) => setTimeout(r, 220));
+      const w = v.videoWidth || 1920, h = v.videoHeight || 1080;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(v, 0, 0, w, h);
+      stream.getTracks().forEach((t) => t.stop());
+      SHOT.data = c.toDataURL('image/png');
+      SHOT.w = w; SHOT.h = h; SHOT.sel = null;
+      showShot();
+      toast('截好了 · ' + w + '×' + h + '，拖动可以裁一块');
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (/NotAllowed|denied|Permission/i.test(msg)) toast('系统没给屏幕权限：到「系统设置 → 隐私与安全性 → 屏幕录制」里勾上这个 App');
+      else toast('截图失败：' + msg);
+    } finally { SHOT.busy = false; }
+  }
+  function showShot() {
+    $('#shotimg').src = SHOT.data;
+    $('#shotwrap').hidden = false;
+    $('#shotempty').hidden = true;
+    $('#shotbox').hidden = true;
+    $('#shotsave').disabled = false;
+    $('#shotcopy').disabled = false;
+    $('#shotclearsel').disabled = true;
+    $('#shotinfo').textContent = SHOT.w + ' × ' + SHOT.h + ' 像素 · 不选区域就保存整张';
+  }
+  async function shotOutput() {
+    if (!SHOT.data) return null;
+    const img = new Image();
+    img.src = SHOT.data;
+    await img.decode().catch(() => {});
+    const W = img.naturalWidth || SHOT.w, H = img.naturalHeight || SHOT.h;
+    const imgEl = $('#shotimg');
+    const sx = imgEl.clientWidth ? W / imgEl.clientWidth : 1;
+    const sy = imgEl.clientHeight ? H / imgEl.clientHeight : 1;
+    const box = selRect();
+    let x = 0, y = 0, w = W, h = H;
+    if (box) {
+      x = Math.round(box.x * sx); y = Math.round(box.y * sy);
+      w = Math.max(1, Math.min(W - x, Math.round(box.w * sx)));
+      h = Math.max(1, Math.min(H - y, Math.round(box.h * sy)));
+    }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
+    return { data: c.toDataURL('image/png'), w, h };
+  }
+  async function saveShot() {
+    const out = await shotOutput();
+    if (!out) return;
+    const r = await window.ducao.shotSave({ data: out.data });
+    toast(r.ok ? '已保存 · ' + r.file.split('/').pop() + '（' + out.w + '×' + out.h + '）' : '保存失败：' + (r.why || ''));
+  }
+  async function copyShot() {
+    const out = await shotOutput();
+    if (!out) return;
+    const r = await window.ducao.shotCopy(out.data);
+    toast(r.ok ? '已复制到剪贴板（' + out.w + '×' + out.h + '）' : '复制失败：' + (r.why || ''));
+  }
+  let dragSel = null;
+  function paintSel() {
+    const b = selRect();
+    const box = $('#shotbox');
+    if (!b) { box.hidden = true; return; }
+    box.hidden = false;
+    box.style.left = b.x + 'px';
+    box.style.top = b.y + 'px';
+    box.style.width = b.w + 'px';
+    box.style.height = b.h + 'px';
+  }
+  function bindShotCrop() {
+    const wrap = $('#shotwrap');
+    wrap.addEventListener('pointerdown', (e) => {
+      if (wrap.hidden) return;
+      const r = wrap.getBoundingClientRect();
+      dragSel = { x: e.clientX - r.left, y: e.clientY - r.top };
+      SHOT.sel = { x: dragSel.x, y: dragSel.y, w: 0, h: 0 };
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragSel) return;
+      const r = wrap.getBoundingClientRect();
+      const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
+      const y = Math.max(0, Math.min(r.height, e.clientY - r.top));
+      SHOT.sel = { x: Math.min(x, dragSel.x), y: Math.min(y, dragSel.y), w: Math.abs(x - dragSel.x), h: Math.abs(y - dragSel.y) };
+      paintSel();
+    });
+    const end = () => {
+      if (!dragSel) return;
+      dragSel = null;
+      if (!selRect()) { SHOT.sel = null; $('#shotbox').hidden = true; $('#shotclearsel').disabled = true; }
+      else {
+        $('#shotclearsel').disabled = false;
+        const b = selRect();
+        $('#shotinfo').textContent = '选区 ' + Math.round(b.w) + ' × ' + Math.round(b.h) + '（显示尺寸）';
+      }
+    };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+  }
+
+  // ── 剪贴板 ──
+  let clipItems = [], clipEnabled = true;
+  function clipRow(it) {
+    const time = timeAgo(it.at);
+    if (it.type === 'image') {
+      return `<div class="clipitem" data-clipid="${it.id}"><div class="body"><div class="when">${time} · 图片 ${it.w || ''}×${it.h || ''}${it.fav ? ' · <span class="fav">★</span>' : ''}</div>` +
+        `<img src="${it.data}" alt="剪贴板图片"></div>` +
+        `<div class="acts"><button class="iconbtn" data-clipfav="${it.id}" title="置顶">${it.fav ? '★' : '☆'}</button>` +
+        `<button class="iconbtn" data-clipdel="${it.id}" title="删除">×</button></div></div>`;
+    }
+    return `<div class="clipitem" data-clipid="${it.id}"><div class="body"><div class="when">${time}${it.fav ? ' · <span class="fav">★</span>' : ''}${it.full > it.text.length ? ' · 前 ' + it.text.length + ' 字' : ''}</div>` +
+      `<div class="txt">${esc(it.text)}</div></div>` +
+      `<div class="acts"><button class="iconbtn" data-clipfav="${it.id}" title="置顶">${it.fav ? '★' : '☆'}</button>` +
+      `<button class="iconbtn" data-clipdel="${it.id}" title="删除">×</button></div></div>`;
+  }
+  function renderClip() {
+    $('#clipon').checked = clipEnabled;
+    $('#cliplist').innerHTML = clipItems.length ? clipItems.map(clipRow).join('')
+      : '<div class="hint">还没有记录。随便复制一段文字或一张图试试。</div>';
+  }
+  async function refreshClip() {
+    try {
+      const r = await window.ducao.clipList();
+      clipEnabled = !!r.enabled;
+      clipItems = r.items || [];
+      renderClip();
+    } catch (e) { $('#cliplist').innerHTML = '<div class="hint">读不到剪贴板历史：' + esc(e.message) + '</div>'; }
+  }
+
+  // ── 计时器 ──
+  const TIMER = {
+    mode: 'count', running: false,
+    remain: 300, total: 300, elapsed: 0, endAt: 0, startAt: 0,
+    pomo: { phase: 'work', round: 1, work: 1500, rest: 300, left: 1500 },
+    iv: null, ac: null
+  };
+  function beep(times) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!TIMER.ac) TIMER.ac = new AC();
+      const ac = TIMER.ac;
+      ac.resume().catch(() => {});
+      for (let i = 0; i < times; i++) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine';
+        o.frequency.value = 880;
+        const t0 = ac.currentTime + i * 0.34;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0); o.stop(t0 + 0.3);
+      }
+    } catch { /* 没声也能用 */ }
+  }
+  function notify(title, body) {
+    try {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') new Notification(title, { body });
+      else if (Notification.permission !== 'denied') Notification.requestPermission().then((p) => { if (p === 'granted') new Notification(title, { body }); }).catch(() => {});
+    } catch { /* 系统通知没开就算了 */ }
+  }
+  function timerPaint() {
+    const big = $('#tbig'), sub = $('#tsub'), start = $('#tstart');
+    if (!big) return;
+    $$('#tmodeseg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === TIMER.mode));
+    document.body.dataset.timer = TIMER.mode;
+    start.textContent = TIMER.running ? '暂停' : '开始';
+    if (TIMER.mode === 'stop') {
+      big.textContent = fmtClock(TIMER.elapsed);
+      sub.textContent = TIMER.running ? '计时中' : (TIMER.elapsed ? '已暂停' : '按开始计时');
+      return;
+    }
+    if (TIMER.mode === 'pomo') {
+      const p = TIMER.pomo;
+      big.textContent = fmtClock(p.left);
+      sub.textContent = (p.phase === 'work' ? '专注中' : '休息一下') + ' · 第 ' + p.round + ' 轮' + (TIMER.running ? '' : ' · 已暂停');
+      return;
+    }
+    big.textContent = fmtClock(TIMER.remain);
+    sub.textContent = TIMER.running ? '倒计时中' : (TIMER.remain === TIMER.total ? '准备好了就按开始' : (TIMER.remain ? '已暂停' : '时间到'));
+  }
+  function timerTick() {
+    if (!TIMER.running) return;
+    const now = Date.now();
+    if (TIMER.mode === 'stop') {
+      TIMER.elapsed = (now - TIMER.startAt) / 1000;
+    } else if (TIMER.mode === 'count') {
+      TIMER.remain = Math.max(0, (TIMER.endAt - now) / 1000);
+      if (TIMER.remain <= 0) {
+        TIMER.remain = 0; TIMER.running = false; clearInterval(TIMER.iv); TIMER.iv = null;
+        beep(3); notify('督导的软件', '倒计时结束');
+        timerPaint(); return;
+      }
+    } else {
+      const p = TIMER.pomo;
+      p.left = Math.max(0, (TIMER.endAt - now) / 1000);
+      if (p.left <= 0) {
+        if (p.phase === 'work') { p.phase = 'rest'; p.left = p.rest; beep(2); notify('督导的软件', '专注结束，休息 ' + Math.round(p.rest / 60) + ' 分钟'); }
+        else { p.phase = 'work'; p.round += 1; p.left = p.work; beep(3); notify('督导的软件', '休息结束，开始第 ' + p.round + ' 轮专注'); }
+        TIMER.endAt = now + p.left * 1000;
+      }
+    }
+    timerPaint();
+  }
+  function timerStart() {
+    if (TIMER.running) {
+      TIMER.running = false;
+      clearInterval(TIMER.iv); TIMER.iv = null;
+      timerPaint(); return;
+    }
+    TIMER.running = true;
+    const now = Date.now();
+    if (TIMER.mode === 'stop') TIMER.startAt = now - TIMER.elapsed * 1000;
+    else if (TIMER.mode === 'count') { if (TIMER.remain <= 0) TIMER.remain = TIMER.total; TIMER.endAt = now + TIMER.remain * 1000; }
+    else {
+      if (TIMER.pomo.left <= 0) TIMER.pomo.left = TIMER.pomo.phase === 'work' ? TIMER.pomo.work : TIMER.pomo.rest;
+      TIMER.endAt = now + TIMER.pomo.left * 1000;
+    }
+    clearInterval(TIMER.iv);
+    TIMER.iv = setInterval(timerTick, 200);
+    timerPaint();
+  }
+  function timerReset() {
+    TIMER.running = false;
+    clearInterval(TIMER.iv); TIMER.iv = null;
+    TIMER.remain = TIMER.total; TIMER.elapsed = 0; TIMER.startAt = 0;
+    TIMER.pomo = { phase: 'work', round: 1, work: TIMER.pomo.work, rest: 300, left: TIMER.pomo.work };
+    timerPaint();
+  }
+  function setPreset(min) {
+    TIMER.total = Math.max(60, min * 60);
+    TIMER.remain = TIMER.total;
+    if (TIMER.mode === 'pomo') TIMER.pomo.work = TIMER.total;
+    TIMER.running = false;
+    clearInterval(TIMER.iv); TIMER.iv = null;
+    if (TIMER.mode === 'pomo') TIMER.pomo = { phase: 'work', round: 1, work: TIMER.total, rest: 300, left: TIMER.total };
+    TIMER.elapsed = 0;
+    timerPaint();
+  }
+
+  // ── 系统状态 ──
+  let sysIv = null;
+  function bar(id, pct, color) {
+    const el = $(id);
+    if (!el) return;
+    el.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if (color) el.style.setProperty('--c', color);
+  }
+  async function sysPaint() {
+    let s;
+    try { s = await window.ducao.sysInfo(); } catch { return; }
+    const memUsed = s.memUsed != null ? s.memUsed : (s.memTotal - s.memFree);
+    const memAvail = s.memAvailable != null ? s.memAvailable : s.memFree;
+    const diskUsed = s.diskTotal - s.diskFree;
+    const appPct = s.memTotal ? s.appMem / s.memTotal * 100 : 0;
+    $('#syscpu').textContent = s.cpu + '%';
+    $('#sysmem').textContent = fmtBytes(memUsed) + ' / ' + fmtBytes(s.memTotal);
+    $('#sysdisk').textContent = fmtBytes(diskUsed) + ' / ' + fmtBytes(s.diskTotal);
+    $('#sysapp').textContent = fmtBytes(s.appMem) + (s.memTotal ? ' · ' + appPct.toFixed(1) + '%' : '');
+    const bat = s.battery;
+    const batState = bat && bat.present
+      ? (bat.state === 'charging' ? '充电中' : bat.state === 'finishing' ? '即将充满' : bat.state === 'discharging'
+        ? '放电中' : bat.state === 'charged' ? '已充满' : bat.state === 'not-charging' ? '未充电'
+          : bat.onAC ? '接着电源' : '在电池上')
+      : '';
+    const batText = !bat ? '读不到'
+      : !bat.present ? '没有电池 · ' + (bat.onAC ? '接着电源' : '')
+        : bat.pct + '% · ' + batState + (bat.remaining && bat.remaining !== '0:00' ? ' · 还剩 ' + bat.remaining : '');
+    bar('#syscpubar', s.cpu, 'var(--blue)');
+    bar('#sysmembar', s.memTotal ? memUsed / s.memTotal * 100 : 0, 'var(--teal)');
+    bar('#sysdiskbar', s.diskTotal ? diskUsed / s.diskTotal * 100 : 0, 'var(--violet)');
+    bar('#sysappbar', appPct, 'var(--amber)');
+    const rows = [
+      ['这台机器', s.host + ' · ' + s.arch],
+      ['系统', s.platform + ' ' + s.release + '（Electron ' + s.electron + '）'],
+      ['处理器', s.cpuModel + ' · ' + s.cores + ' 核'],
+      ['已开机', fmtUptime(s.uptime)],
+      ['负载', s.load.map((n) => n.toFixed(2)).join(' / ')],
+      ['内存', fmtBytes(s.memTotal) + ' 共 · 可用 ' + fmtBytes(memAvail) + (s.memTotal ? '（' + (memAvail / s.memTotal * 100).toFixed(0) + '%）' : '')],
+      ['电池', batText],
+      ['空闲', s.idle >= 60 ? Math.floor(s.idle / 60) + ' 分钟无操作' : s.idle + ' 秒'],
+      ['录制文件夹', s.recDir],
+      ['截图文件夹', s.shotDir]
+    ];
+    $('#syskv').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+    $('#sysnote').textContent = '每 2 秒刷新一次 · ' + new Date().toLocaleTimeString('zh-CN');
+  }
+  function startSysPoll() { if (sysIv) return; sysPaint(); sysIv = setInterval(sysPaint, 2000); }
+  function stopSysPoll() { clearInterval(sysIv); sysIv = null; }
+
+  // ── 文件校验 ──
+  const HASH = { items: [], running: false };
+  function hashRow(h) {
+    const pct = h.ok ? 100 : h.pct || 0;
+    return `<div class="hitem" data-hp="${esc(h.path)}"><div class="hline"><b>${esc(h.name || h.path.split('/').pop())}</b>` +
+      `<span>${h.bytes != null ? fmtBytes(h.bytes) : ''}</span>` +
+      (h.ok ? '' : `<button class="btn small" data-hdel="${esc(h.path)}">移除</button>`) + `</div>` +
+      `<div class="hstat">${h.ok ? '校验完成' : h.why ? '失败：' + esc(h.why) : (h.pct ? '读取中 ' + h.pct + '%' : '排队中')}</div>` +
+      `<div class="bar"><i style="width:${pct}%;--c:var(--olive)"></i></div>` +
+      (h.ok ? `<dl class="hashrows">` +
+        `<dt>MD5</dt><dd><code>${h.md5}</code></dd><button class="iconbtn" data-copy="${h.md5}" title="复制">复制</button>` +
+        `<dt>SHA-1</dt><dd><code>${h.sha1}</code></dd><button class="iconbtn" data-copy="${h.sha1}" title="复制">复制</button>` +
+        `<dt>SHA-256</dt><dd><code>${h.sha256}</code></dd><button class="iconbtn" data-copy="${h.sha256}" title="复制">复制</button>` +
+        `</dl>` : '') + `</div>`;
+  }
+  function renderHash() {
+    $('#hashlist').innerHTML = HASH.items.length ? HASH.items.map(hashRow).join('')
+      : '<div class="hint" style="margin-top:12px">还没有文件。拖进来，或者点「选择文件」。</div>';
+  }
+  async function runHashQueue() {
+    if (HASH.running) return;
+    HASH.running = true;
+    try {
+      for (;;) {
+        const it = HASH.items.find((h) => h.state === 'queued');
+        if (!it) break;
+        it.state = 'running';
+        const r = await window.ducao.fileHash(it.path);
+        Object.assign(it, r.ok ? { ok: true, state: 'done', ...r } : { ok: false, state: 'done', why: r.why });
+        renderHash();
+      }
+    } finally { HASH.running = false; }
+  }
+  function addHashFiles(paths) {
+    let added = 0;
+    for (const p of paths || []) {
+      if (!p) continue;
+      if (HASH.items.some((h) => h.path === p)) continue;
+      HASH.items.push({ path: p, name: p.split('/').pop(), state: 'queued', pct: 0 });
+      added++;
+    }
+    if (!added) { toast('这些文件已经在列表里了'); return; }
+    renderHash();
+    runHashQueue();
+  }
+
+  // ── 事件 ──
+  function paintSeg(sel, attr, value) {
+    $$(sel + ' button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr]) === String(value)));
+  }
+  document.addEventListener('click', async (e) => {
+    const row = e.target.closest('.row');
+    if (row) { setView(row.dataset.k); return; }
+
+    const src = e.target.closest('.src');
+    if (src) {
+      const v = src.closest('.view').dataset.v;
+      const id = src.dataset.id;
+      if (!id) return;
+      if (v === 'rec') REC.picked = id; else SHOT.picked = id;
+      try { await window.ducao.recPick(id); } catch { /* 主进程自己会兜底选屏幕 */ }
+      renderSources(v);
+      return;
+    }
+
+    const card = e.target.closest('[data-open]');
+    if (card) {
+      const name = card.dataset.open;
+      toast('正在打开 ' + name + '…');
+      const r = await window.ducao.open(name);
+      if (!r.ok) toast('没打开成：' + (r.why || '未知原因'));
+      else await refresh();
+      return;
+    }
+
+    const theme = e.target.closest('#themeseg button');
+    if (theme) {
+      await window.ducao.setSettings({ theme: theme.dataset.theme });
+      await refresh();
+      toast('明暗模式：' + theme.textContent);
+      return;
+    }
+    const mat = e.target.closest('#matseg button');
+    if (mat) {
+      await window.ducao.setSettings({ material: mat.dataset.m });
+      await refresh();
+      toast('界面材质已切到 ' + mat.textContent);
+      return;
+    }
+    const fps = e.target.closest('#fpsseg button');
+    if (fps) { REC.fps = Number(fps.dataset.fps); paintSeg('#fpsseg', 'fps', REC.fps); return; }
+    const q = e.target.closest('#qseg button');
+    if (q) { REC.mbps = Number(q.dataset.mbps); paintSeg('#qseg', 'mbps', REC.mbps); return; }
+    const cd = e.target.closest('#cdseg button');
+    if (cd) { REC.countdown = Number(cd.dataset.cd); paintSeg('#cdseg', 'cd', REC.countdown); return; }
+    const cds = e.target.closest('#cdseg-shot button');
+    if (cds) { SHOT.countdown = Number(cds.dataset.cd); paintSeg('#cdseg-shot', 'cd', SHOT.countdown); return; }
+
+    const tm = e.target.closest('#tmodeseg button');
+    if (tm) { TIMER.mode = tm.dataset.mode; timerReset(); timerPaint(); return; }
+    const tp = e.target.closest('#tpreset button');
+    if (tp) { setPreset(Number(tp.dataset.min)); return; }
+
+    const copy = e.target.closest('[data-copy]');
+    if (copy) {
+      try { await navigator.clipboard.writeText(copy.dataset.copy); toast('已复制'); } catch { toast('复制失败'); }
+      return;
+    }
+    const hdel = e.target.closest('[data-hdel]');
+    if (hdel) { HASH.items = HASH.items.filter((h) => h.path !== hdel.dataset.hdel); renderHash(); return; }
+
+    const clipItem = e.target.closest('.clipitem');
+    if (clipItem) {
+      const id = clipItem.dataset.clipid;
+      if (e.target.closest('[data-clipfav]')) { await window.ducao.clipFav(id); return; }
+      if (e.target.closest('[data-clipdel]')) { await window.ducao.clipRemove(id); return; }
+      const it = clipItems.find((x) => x.id === id);
+      if (it) {
+        const r = await window.ducao.clipWrite(it);
+        toast(r.ok ? '已复制回剪贴板' : '复制失败');
+      }
+      return;
+    }
+
+    const recfile = e.target.closest('[data-recfile]');
+    if (recfile) { await window.ducao.recReveal(recfile.dataset.recfile); return; }
+  });
+
+  $('#q').addEventListener('input', (e) => {
+    query = e.target.value.trim();
+    if (VIEW !== 'proj') setView('proj');
+    renderProjects(); renderHead();
+  });
+  $('#zoom').addEventListener('input', (e) => {
+    $('#zoomv').textContent = Math.round(e.target.value * 100) + '%';
+    window.ducao.setSettings({ zoom: Number(e.target.value) });
+  });
+  $('#ontop').addEventListener('change', (e) => window.ducao.setSettings({ alwaysOnTop: e.target.checked }));
+  $('#btn-site').addEventListener('click', () => window.ducao.open(null));
+  $('#btn-web').addEventListener('click', () => window.ducao.browser());
+  $('#btn-cache').addEventListener('click', () => window.ducao.reveal('userData'));
+  $('#btn-check').addEventListener('click', async (e) => {
+    e.target.disabled = true; $('#statepill').textContent = '正在检查更新…';
+    const s = await window.ducao.check();
+    e.target.disabled = false;
+    await refresh();
+    toast(s.state === 'updated' ? '已更新到 ' + s.remoteRev : s.state === 'latest' ? '已经是最新版' : (s.notes || '没更新成，仍用本地版本'));
+  });
+  $('#btn-restore').addEventListener('click', async () => {
+    const r = await window.ducao.restore();
+    await refresh();
+    toast(r.ok ? '已还原成随包版本（' + mb(r.bytes) + '）' : '还原失败：' + (r.why || '未知原因'));
+  });
+
+  // 录屏
+  $('#recstart').addEventListener('click', startRec);
+  $('#recpause').addEventListener('click', togglePause);
+  $('#recstop').addEventListener('click', () => stopRec());
+  const refreshSources = () => { SCR.loaded = false; SCR.loading = false; loadSources(); };
+  $('#recsrc-refresh').addEventListener('click', refreshSources);
+  $('#shotrefresh').addEventListener('click', refreshSources);
+  $('#recopen').addEventListener('click', () => window.ducao.recReveal(''));
+  $('#reccursor').addEventListener('change', (e) => { REC.cursor = e.target.checked; });
+  $('#recmic').addEventListener('change', (e) => { REC.mic = e.target.checked; if (REC.mic) loadMics(); });
+  $('#recmicdev').addEventListener('change', (e) => { REC.micId = e.target.value; if (REC.micId) { REC.mic = true; $('#recmic').checked = true; } });
+  $('#recmicrefresh').addEventListener('click', loadMics);
+  $('#recsys').addEventListener('change', (e) => { REC.sys = e.target.checked; });
+  $('#privacy-screen').addEventListener('click', () => window.ducao.privacy('screen'));
+  $('#privacy-mic').addEventListener('click', () => window.ducao.privacy('mic'));
+  window.ducao.onRecCommand((c) => { if (c && c.cmd === 'stop') stopRec(); });
+
+  // 截图
+  $('#shottake').addEventListener('click', takeShot);
+  $('#shotsave').addEventListener('click', saveShot);
+  $('#shotcopy').addEventListener('click', copyShot);
+  $('#shotfolder').addEventListener('click', () => window.ducao.shotReveal(''));
+  $('#shotclearsel').addEventListener('click', () => {
+    SHOT.sel = null; $('#shotbox').hidden = true; $('#shotclearsel').disabled = true;
+    $('#shotinfo').textContent = SHOT.w + ' × ' + SHOT.h + ' 像素 · 不选区域就保存整张';
+  });
+  bindShotCrop();
+
+  // 剪贴板
+  $('#clipon').addEventListener('change', async (e) => {
+    const r = await window.ducao.clipToggle(e.target.checked);
+    clipEnabled = !!r.enabled;
+    toast(clipEnabled ? '开始记录剪贴板' : '暂停记录剪贴板');
+  });
+  $('#clipclear').addEventListener('click', async () => {
+    if (!clipItems.length) return;
+    if (!confirm('清空全部剪贴板历史？')) return;
+    await window.ducao.clipClear();
+  });
+  window.ducao.onClip((p) => {
+    if (!p) return;
+    if (p.action === 'clear') { clipItems = []; renderClip(); return; }
+    if (p.action === 'state') { clipEnabled = !!p.enabled; $('#clipon').checked = clipEnabled; return; }
+    if (p.action === 'remove') { clipItems = clipItems.filter((i) => i.id !== p.id); renderClip(); return; }
+    if (p.action === 'fav') { const it = clipItems.find((i) => i.id === p.id); if (it) it.fav = !!p.fav; renderClip(); return; }
+    if (p.action === 'new' && p.item) {
+      clipItems = [p.item, ...clipItems.filter((i) => i.id !== p.item.id)].slice(0, 80);
+      if (VIEW === 'clip') renderClip();
+    }
+  });
+
+  // 计时器
+  $('#tstart').addEventListener('click', timerStart);
+  $('#treset').addEventListener('click', timerReset);
+  $('#tskip').addEventListener('click', () => {
+    const p = TIMER.pomo;
+    p.phase = p.phase === 'work' ? 'rest' : 'work';
+    if (p.phase === 'work') p.round += 1;
+    p.left = p.phase === 'work' ? p.work : p.rest;
+    if (TIMER.running) TIMER.endAt = Date.now() + p.left * 1000;
+    timerPaint();
+  });
+
+  // 文件校验
+  $('#hashpick').addEventListener('click', async () => {
+    const r = await window.ducao.filePick();
+    if (r.ok) addHashFiles(r.files);
+  });
+  $('#hashclear').addEventListener('click', () => { HASH.items = []; renderHash(); });
+  $('#hashdrop').addEventListener('click', () => $('#hashfile').click());
+  $('#hashfile').addEventListener('change', (e) => {
+    const paths = Array.from(e.target.files || []).map((f) => window.ducao.pathForFile(f));
+    addHashFiles(paths);
+    e.target.value = '';
+  });
+  ['dragenter', 'dragover'].forEach((ev) => $('#hashdrop').addEventListener(ev, (e) => {
+    e.preventDefault(); $('#hashdrop').classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach((ev) => $('#hashdrop').addEventListener(ev, (e) => {
+    e.preventDefault(); $('#hashdrop').classList.remove('over');
+  }));
+  $('#hashdrop').addEventListener('drop', (e) => {
+    const paths = Array.from((e.dataTransfer && e.dataTransfer.files) || []).map((f) => window.ducao.pathForFile(f));
+    addHashFiles(paths);
+  });
+  window.ducao.onHash((p) => {
+    const it = HASH.items.find((h) => h.path === p.file);
+    if (!it) return;
+    it.pct = p.pct;
+    renderHash();
+  });
+
+  // 主进程状态
+  window.ducao.onMaterial((m) => {
+    document.documentElement.dataset.material = m.tier;
+    if (INFO) { INFO.tier = m.tier; INFO.autoTier = m.auto; renderMat(); renderHead(); }
+  });
+  window.ducao.onTheme((t) => {
+    if (!INFO) return;
+    INFO.theme = t.theme; INFO.dark = t.dark;
+    renderTheme(); renderAbout(); renderHead(); updatePill();
+  });
+  window.ducao.onSettings((s) => {
+    if (!INFO) return;
+    Object.assign(INFO, { zoom: s.zoom, alwaysOnTop: s.alwaysOnTop, recent: s.recent, material: s.material, theme: s.theme });
+    renderMat(); renderTheme(); renderProjects(); renderHead();
+  });
+  window.ducao.onStatus((s) => {
+    if (!INFO) return;
+    Object.assign(INFO, s);
+    if (s.state === 'downloading') $('#statepill').textContent = '正在下载 ' + (s.mb || 0).toFixed(1) + ' / ' + Math.round((s.bytes || 0) / 1048576) + ' MB';
+    else updatePill();
+    renderUpdate(); renderNav(); renderHead();
+    // 启动页最多等 1.2 秒，更新可能在首页已经打开后才下完；这时补一次 info，
+    // 让「本地版本 / 站点大小」这些不是状态广播里的字段也跟上。
+    if (s.state === 'updated') refresh();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if (REC.active) {
+      try { if (REC.rec) REC.rec.stop(); } catch { /* 来不及了 */ }
+      try { window.ducao.recStop(); } catch { /* 主进程会收尾 */ }
+    }
+  });
+
+  window.__setView = setView;
+  document.documentElement.dataset.material = 'glass';
+  document.body.dataset.k = 'proj';
+
+  (async function boot() {
+    paintSeg('#fpsseg', 'fps', REC.fps);
+    paintSeg('#qseg', 'mbps', REC.mbps);
+    paintSeg('#cdseg', 'cd', REC.countdown);
+    paintSeg('#cdseg-shot', 'cd', SHOT.countdown);
+    timerPaint();
+    updateRecUI();
+    await refresh();
+    const v = new URLSearchParams(location.search).get('v');
+    setView(v || 'proj');
+    if (!INFO || INFO.platform !== 'win32') $('#recsys').disabled = true;
+  })();
+</script>
+</body>
+</html>
