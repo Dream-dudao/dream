@@ -1,0 +1,105 @@
+{
+  "name": "ducao-soft",
+  "productName": "督导的软件",
+  "version": "10.44.0",
+  "description": "督导的软件：把督导的网站装进桌面，侧边导航＋12 个项目离线也能玩，启动时自动查更新。",
+  "main": "main.js",
+  "author": "督导",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "publish": "node publish.mjs",
+    "dist:mac": "node scripts/build.mjs --mac --arm64",
+    "dist:win": "node scripts/build.mjs --win"
+  },
+  "devDependencies": {
+    "electron": "^45.2.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "fun.ducao.soft",
+    "productName": "督导的软件",
+    "artifactName": "督导的软件-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "launcher.html",
+      "home.html",
+      "project.html",
+      "site.html",
+      "baseline.json",
+      "assets/**",
+      "island/**",
+      "shared/**",
+      "package.json"
+    ],
+    "asar": true,
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.entertainment",
+      "icon": "build/icon.png",
+      "identity": null,
+      "gatekeeperAssess": false,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "录屏时可以同时录下麦克风里的声音。",
+        "NSScreenCaptureUsageDescription": "录屏和截图需要读取屏幕画面。"
+      }
+    },
+    "dmg": {
+      "title": "督导的软件",
+      "background": "build/background.png",
+      "iconSize": 80,
+      "iconTextSize": 13,
+      "contents": [
+        {
+          "x": 155,
+          "y": 120,
+          "type": "file"
+        },
+        {
+          "x": 385,
+          "y": 120,
+          "type": "link",
+          "name": "Applications",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "督导的软件",
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "language": "2052"
+    }
+  }
+}
