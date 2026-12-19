@@ -1,0 +1,25 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+
+# 图标生成工具的第三方依赖
+tools/vendor/
+
+# 临时测试 / 校验目录
+.tmp-*/
+
+# 备份文件
+*.bak-*
+island.bak-*/
+*.bak
+
+# macOS
+.DS_Store
+
+# 自动更新运行时状态（不进源码）
+update-server.json
+
+# 离线站点数据 + 发版源文件体积较大，另行分发（见 README）
+site.html
