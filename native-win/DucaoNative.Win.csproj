@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>DucaoNative</AssemblyName>
+    <!-- 保持与全部现有源码一致：改 RootNamespace 会让 namespace 与 XAML x:Class 对不上 -->
+    <RootNamespace>DucaoIsland.Win</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WebView2 承载离线站点 site.html；Runtime 走系统 Evergreen Runtime -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2277.86" />
+    <!-- 录屏：系统声音采集（WASAPI loopback） -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- 录屏：Media Foundation SinkWriter 编码 H264/AAC 写 MP4 -->
+    <PackageReference Include="SharpDX" Version="4.2.0" />
+    <PackageReference Include="SharpDX.MediaFoundation" Version="4.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- site.html 作为内容随程序发布，运行时按文件名定位 -->
+    <None Update="site.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
