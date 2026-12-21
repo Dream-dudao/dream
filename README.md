@@ -93,4 +93,14 @@ publish.mjs      发版：生成站点数据 + 同步更新清单
 ## 说明
 
 - 本仓库为个人项目，`license: UNLICENSED`。
-- 灵动岛的音乐页 / 天气页是占位界面：Electron 在 Windows 上拿不到系统正在播放的曲目和天气数据，因此显示的是示例内容，不是实际数据。
+
+
+## Windows 原生版
+
+`native-win/` 是真正的 Windows 原生外壳（WPF + WebView2），功能比 Electron 版更完整：
+
+- 灵动岛音乐页接 **SMTC 真实系统媒体**，天气页接**真实 API + 自动定位**（不再是占位界面）
+- 原生录屏：GDI 抓屏 + WASAPI 系统声音 + MediaFoundation 编码 MP4，音视频按真实时间对齐
+- 系统托盘、全局热键、开机自启、原生通知、单实例
+
+编译与用法见 [`native-win/README.md`](native-win/README.md)。
